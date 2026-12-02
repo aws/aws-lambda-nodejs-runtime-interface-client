@@ -18,6 +18,22 @@ The RIC enables communication between your Lambda function code and the Lambda R
 npm install aws-lambda-ric
 ```
 
+### Experimental Rust client on Linux
+
+This branch includes an opt-in Rust implementation of `rapid-client.node`.
+The default install still builds the C++ client. To use Rust from this checkout,
+install Cargo and a Linux linker, then run
+
+```bash
+RIC_NATIVE_CLIENT=rust npm ci
+npm run build
+npm run test:native
+npm run test:stream
+```
+
+See the [native client experiment](test/native/README.md) for scope, limitations
+and benchmark instructions.
+
 ## Usage
 
 ### Basic Usage

@@ -9,6 +9,11 @@ PACKAGE_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
 DEPS_DIR="$PACKAGE_DIR/deps"
 ARTIFACTS_DIR="$DEPS_DIR/artifacts"
 
+# Opt in at install time. Keep the existing C++ build as the default.
+if [ "${RIC_NATIVE_CLIENT:-}" = "rust" ]; then
+    exit 0
+fi
+
 # OS detection - skip on macOS
 if [ "$(uname)" = "Darwin" ]; then
     echo "aws-lambda-cpp does not build on OS X. Skipping the preinstall step."
