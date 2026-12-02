@@ -14,6 +14,7 @@ export default defineConfig({
         "**/*.config.js",
         "dist",
         "integration-tests",
+        "test/native/**",
         "coverage",
         "resources",
         "scripts",

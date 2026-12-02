@@ -15,3 +15,6 @@
 /deps/artifacts/
 /deps/curl-*/
 /deps/aws-lambda-cpp-*/
+/src/native/rust/target/
+/src/native/build/
+/src/node_modules/
