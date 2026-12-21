@@ -189,6 +189,16 @@ export function createResponseStream(
   };
 
   const origWrite = req.write.bind(req);
+  const writePrelude = () => {
+    if (
+      status === STATUS_READY &&
+      typeof req._onBeforeFirstWrite === "function"
+    ) {
+      req._onBeforeFirstWrite(origWrite);
+      status = STATUS_WRITE_CALLED;
+    }
+  };
+
   // @ts-expect-error: overloads are not preserved after bind
   req.write = (
     chunk: unknown,
@@ -212,21 +222,19 @@ export function createResponseStream(
       data = JSON.stringify(chunk);
     }
 
-    if (
-      status === STATUS_READY &&
-      typeof req._onBeforeFirstWrite === "function"
-    ) {
-      req._onBeforeFirstWrite((ch) => origWrite(ch as unknown));
-    }
-
+    writePrelude();
     const ret = origWrite(data, encoding, callback);
+    status = STATUS_WRITE_CALLED;
 
     log.vvverbose("ResponseStream::origWrite", ret);
-
-    if (status === STATUS_READY) {
-      status = STATUS_WRITE_CALLED;
-    }
     return ret;
+  };
+
+  // ClientRequest.end() bypasses write(), even when given a final chunk.
+  const origEnd = req.end;
+  req.end = (...args: unknown[]) => {
+    writePrelude();
+    return Reflect.apply(origEnd, req, args);
   };
 
   const request = toWritableResponseStream(req);

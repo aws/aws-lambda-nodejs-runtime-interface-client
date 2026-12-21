@@ -10,11 +10,8 @@ const DELIMITER_LEN = 8;
  */
 export class HttpResponseStream {
   /**
-   * Wraps the given writable response stream so that on the very first write,
-   * it:
-   * 1. Sets the Content-Type header to the special integration MIME.
-   * 2. Writes a JSON‐stringified prelude.
-   * 3. Writes exactly 8 null bytes as a delimiter.
+   * Sets the integration content type and prepends the JSON metadata and
+   * eight null bytes on the first write or end, even for an empty body.
    *
    * @param underlyingStream - your streaming response sink
    * @param prelude - any JSON‐serializable metadata object
@@ -30,7 +27,7 @@ export class HttpResponseStream {
     // JSON‐stringify the metadata (no nulls allowed in JSON)
     const metadataPrelude = JSON.stringify(prelude);
 
-    // Install a hook to run right before the first actual write
+    // Emit the metadata before the body, including when end() is the first call.
     underlyingStream._onBeforeFirstWrite = (write) => {
       // Write the JSON prelude
       write(metadataPrelude);

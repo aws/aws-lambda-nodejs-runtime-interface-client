@@ -3,6 +3,7 @@ import { withTestServer } from "../utils/test-server";
 import {
   createResponseStream,
   tryCallFail,
+  type WritableResponseStream,
 } from "../../../src/stream/response-stream";
 import http from "http";
 import { Readable } from "stream";
@@ -758,6 +759,55 @@ describe("response-stream", () => {
       },
     );
   });
+
+  it.each([
+    {
+      method: "end()",
+      finish: (stream: WritableResponseStream) => stream.end(),
+      body: Buffer.alloc(0),
+    },
+    {
+      method: "end(chunk)",
+      finish: (stream: WritableResponseStream) => stream.end("World"),
+      body: Buffer.from("World"),
+    },
+    {
+      method: "end(chunk, encoding, callback)",
+      finish: (stream: WritableResponseStream) =>
+        new Promise<void>((done) => stream.end("caf\u00e9", "latin1", done)),
+      body: Buffer.from("caf\u00e9", "latin1"),
+    },
+  ])(
+    "sends the metadata prelude before $method without a prior write",
+    async ({ finish, body }) => {
+      await withTestServer(
+        (req, res) => req.once("end", () => res.end()),
+        async (port, recorded) => {
+          const { request, responseDone } = createResponseStream({
+            httpOptions: {
+              http,
+              agent: new http.Agent(),
+              method: "POST",
+              hostname: "127.0.0.1",
+              port,
+              path: "/",
+            },
+          });
+          const metadata = { statusCode: 404 };
+          await finish(HttpResponseStream.from(request, metadata));
+          await responseDone;
+
+          expect(recorded[0].body).toEqual(
+            Buffer.concat([
+              Buffer.from(JSON.stringify(metadata)),
+              Buffer.alloc(8),
+              body,
+            ]),
+          );
+        },
+      );
+    },
+  );
 
   it("applies metadata prelude even when ignoring the return value of from()", async () => {
     await withTestServer(
